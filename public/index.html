@@ -892,30 +892,247 @@ const tables = await dineoutClient.callTool("search_restaurants", { party_size: 
 
     let currentOpsMode = "after";
 
-    function setOpsMode(mode) {
-      currentOpsMode = mode;
-      document.getElementById("btnBefore").className = "seg-btn" + (mode === "before" ? " active-before" : "");
-      document.getElementById("btnAfter").className = "seg-btn" + (mode === "after" ? " active-after" : "");
-      showToast(mode === "before" ? "Showing 4 solo trips" : "Showing 1 Campus Wave batch");
+    const bags = [
+      { id: "BAG-01", student: "Aarav (Rm 214)", item: "Hyderabadi Veg Biryani Mini", color: "#F97316", scanned: true },
+      { id: "BAG-02", student: "Riya (Rm 308)", item: "Paneer 65 Biryani Bowl", color: "#0D9488", scanned: false },
+      { id: "BAG-03", student: "Kabir (Rm 119)", item: "Chicken Dum Biryani Mini", color: "#7C3AED", scanned: false },
+      { id: "BAG-04", student: "Meera (Rm 402)", item: "Subz Nizami Biryani + Raita", color: "#E11D48", scanned: false }
+    ];
+
+    function updateOpsKpi(labelText, valueText, subText, color) {
+      const root = document.getElementById("screen-ops");
+      if (!root) return;
+      const labelEl = Array.from(root.querySelectorAll("div, span, p, h3, h4"))
+        .find(el => el.children.length === 0 && el.textContent.trim() === labelText);
+      if (!labelEl || !labelEl.parentElement) return;
+      const siblings = Array.from(labelEl.parentElement.children).filter(el => el !== labelEl);
+      if (siblings[0]) {
+        siblings[0].textContent = valueText;
+        siblings[0].style.color = color;
+      }
+      if (siblings[1]) {
+        siblings[1].textContent = subText;
+        siblings[1].style.color = color;
+      }
     }
 
-    function renderOpsSvg(mode) {}
+    function updateOpsText() {
+      const root = document.getElementById("screen-ops");
+      if (!root) return;
+      const isBefore = currentOpsMode === "before";
+
+      updateOpsKpi(
+        "Riders Dispatched",
+        isBefore ? "4" : "1",
+        isBefore ? "4 duplicate 1.4 km trips" : "-75% duplicate trips",
+        isBefore ? "#DC2626" : "#0D9488"
+      );
+      updateOpsKpi(
+        "Total Gate Wait Time",
+        isBefore ? "18 min" : "2.5 min",
+        isBefore ? "~4.5 min wait x 4 riders" : "1 rack drop vs 18 min",
+        isBefore ? "#DC2626" : "#0D9488"
+      );
+      updateOpsKpi(
+        "Modeled Delivery CPO",
+        isBefore ? "\u20B955" : "\u20B922",
+        isBefore ? "Per-order cost (modeled)" : "-60% vs \u20B955 solo",
+        isBefore ? "#DC2626" : "#0D9488"
+      );
+      updateOpsKpi(
+        "Contribution Margin / Order",
+        isBefore ? "-\u20B915" : "+\u20B921",
+        isBefore ? "Fee wall or subsidy burn" : "Zero promo burn needed",
+        isBefore ? "#DC2626" : "#0D9488"
+      );
+
+      const leafEls = Array.from(root.querySelectorAll("div, span, p, h2, h3, h4"))
+        .filter(el => el.children.length === 0);
+
+      const titleEl = leafEls.find(el => /Dispatch Schematic/i.test(el.textContent));
+      if (titleEl) {
+        titleEl.textContent = isBefore
+          ? "Solo Dispatch Schematic (4 Riders)"
+          : "Batched Dispatch Schematic (1 Rider)";
+      }
+
+      const routeLabel = leafEls.find(el => /CONSOLIDATED ROUTE|PARALLEL SOLO ROUTES/i.test(el.textContent));
+      if (routeLabel) {
+        routeLabel.textContent = isBefore ? "4 PARALLEL SOLO ROUTES" : "1 CONSOLIDATED ROUTE";
+        routeLabel.style.color = isBefore ? "#DC2626" : "#0D9488";
+      }
+    }
+
+    function getOpsSvgElement() {
+      const root = document.getElementById("screen-ops");
+      if (!root) return null;
+
+      let svg = document.getElementById("opsSvg") ||
+        document.getElementById("cwOpsDynamicSvg") ||
+        Array.from(root.querySelectorAll("svg")).find(el => !el.closest("button"));
+
+      if (svg) {
+        svg.setAttribute("viewBox", "0 0 560 185");
+        svg.style.width = "100%";
+        svg.style.height = "185px";
+        svg.style.display = "block";
+        return svg;
+      }
+
+      const kitchenLabel = Array.from(root.querySelectorAll("div, span, p"))
+        .find(el => el.children.length === 0 && /KITCHEN\s*\(1\.4 KM\)/i.test(el.textContent));
+      if (!kitchenLabel || !kitchenLabel.parentElement || !kitchenLabel.parentElement.parentElement) {
+        return null;
+      }
+
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.id = "cwOpsDynamicSvg";
+      svg.setAttribute("viewBox", "0 0 560 185");
+      svg.style.width = "100%";
+      svg.style.height = "185px";
+      svg.style.display = "block";
+      svg.style.marginTop = "12px";
+      kitchenLabel.parentElement.insertAdjacentElement("afterend", svg);
+      return svg;
+    }
+
+    function renderOpsSvg(mode) {
+      const svg = getOpsSvgElement();
+      if (!svg) return;
+
+      if (mode === "before") {
+        svg.innerHTML = `
+          <rect x="430" y="12" width="120" height="161" rx="12" fill="#FEF2F2" stroke="#FCA5A5" stroke-dasharray="5 4" stroke-width="1.5"/>
+          <text x="490" y="30" text-anchor="middle" font-size="10" font-weight="800" fill="#B91C1C">GATE CONGESTION</text>
+          <text x="490" y="162" text-anchor="middle" font-size="9.5" font-weight="700" fill="#DC2626">~18 min total wait</text>
+
+          <path d="M98,92 C190,26 320,26 446,48" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6 4"/>
+          <path d="M98,92 C195,62 325,64 446,78" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6 4"/>
+          <path d="M98,92 C195,122 325,120 446,108" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6 4"/>
+          <path d="M98,92 C190,158 320,158 446,138" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6 4"/>
+
+          <rect x="205" y="21" width="110" height="18" rx="9" fill="#FEE2E2" stroke="#FCA5A5"/>
+          <text x="260" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B91C1C">Rider 1 &middot; BAG-01</text>
+
+          <rect x="218" y="57" width="110" height="18" rx="9" fill="#FEE2E2" stroke="#FCA5A5"/>
+          <text x="273" y="69" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B91C1C">Rider 2 &middot; BAG-02</text>
+
+          <rect x="218" y="108" width="110" height="18" rx="9" fill="#FEE2E2" stroke="#FCA5A5"/>
+          <text x="273" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B91C1C">Rider 3 &middot; BAG-03</text>
+
+          <rect x="205" y="143" width="110" height="18" rx="9" fill="#FEE2E2" stroke="#FCA5A5"/>
+          <text x="260" y="155" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B91C1C">Rider 4 &middot; BAG-04</text>
+
+          <circle cx="458" cy="48" r="8" fill="#F97316"/>
+          <circle cx="458" cy="78" r="8" fill="#0D9488"/>
+          <circle cx="458" cy="108" r="8" fill="#7C3AED"/>
+          <circle cx="458" cy="138" r="8" fill="#E11D48"/>
+          <text x="498" y="51" font-size="9.5" font-weight="700" fill="#7F1D1D">4.5m wait</text>
+          <text x="498" y="81" font-size="9.5" font-weight="700" fill="#7F1D1D">4.5m wait</text>
+          <text x="498" y="111" font-size="9.5" font-weight="700" fill="#7F1D1D">4.5m wait</text>
+          <text x="498" y="141" font-size="9.5" font-weight="700" fill="#7F1D1D">4.5m wait</text>
+
+          <circle cx="58" cy="92" r="36" fill="#FFF7ED" stroke="#F97316" stroke-width="2.5"/>
+          <text x="58" y="89" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">Biryani</text>
+          <text x="58" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="#C2410C">4 separate</text>
+        `;
+        return;
+      }
+
+      svg.innerHTML = `
+        <path d="M98,92 L416,92" fill="none" stroke="#99F6E4" stroke-width="14" stroke-linecap="round"/>
+        <path d="M98,92 L416,92" fill="none" stroke="#0D9488" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="414,83 429,92 414,101" fill="#0D9488"/>
+
+        <rect x="172" y="55" width="178" height="24" rx="12" fill="#0D9488"/>
+        <text x="261" y="71" text-anchor="middle" font-size="10.5" font-weight="800" fill="#FFFFFF">1 Thermal Crate &middot; 4 Sealed Bags</text>
+
+        <circle cx="215" cy="119" r="9" fill="#F97316"/>
+        <text x="215" y="122" text-anchor="middle" font-size="8" font-weight="800" fill="#FFFFFF">1</text>
+        <circle cx="245" cy="119" r="9" fill="#0D9488"/>
+        <text x="245" y="122" text-anchor="middle" font-size="8" font-weight="800" fill="#FFFFFF">2</text>
+        <circle cx="275" cy="119" r="9" fill="#7C3AED"/>
+        <text x="275" y="122" text-anchor="middle" font-size="8" font-weight="800" fill="#FFFFFF">3</text>
+        <circle cx="305" cy="119" r="9" fill="#E11D48"/>
+        <text x="305" y="122" text-anchor="middle" font-size="8" font-weight="800" fill="#FFFFFF">4</text>
+        <text x="260" y="144" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">Single dispatch &middot; 1.4 km trip &middot; 2.5 min rack drop</text>
+
+        <circle cx="58" cy="92" r="36" fill="#FFF7ED" stroke="#F97316" stroke-width="2.5"/>
+        <text x="58" y="89" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">Biryani</text>
+        <text x="58" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="#C2410C">1 batch ticket</text>
+
+        <rect x="434" y="42" width="114" height="100" rx="14" fill="#F0FDFA" stroke="#0D9488" stroke-width="2.5"/>
+        <text x="491" y="64" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0F766E">Block B Rack</text>
+        <rect x="454" y="75" width="74" height="22" rx="6" fill="#0D9488"/>
+        <text x="491" y="90" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">1 QR Scan</text>
+        <text x="491" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#115E59">4 self-pickups</text>
+        <text x="491" y="129" text-anchor="middle" font-size="9" font-weight="600" fill="#0D9488">~2.5 min idle</text>
+      `;
+    }
+
+    function setOpsMode(mode, silent = false) {
+      currentOpsMode = mode;
+      const btnBefore = document.getElementById("btnBefore");
+      const btnAfter = document.getElementById("btnAfter");
+      if (btnBefore) btnBefore.className = "seg-btn" + (mode === "before" ? " active-before" : "");
+      if (btnAfter) btnAfter.className = "seg-btn" + (mode === "after" ? " active-after" : "");
+      updateOpsText();
+      renderOpsSvg(mode);
+      if (!silent) {
+        showToast(mode === "before" ? "Showing 4 solo trips" : "Showing 1 Campus Wave batch");
+      }
+    }
 
     function renderBags() {
       const list = document.getElementById("bagList");
       if (!list) return;
+
+      const scannedCount = bags.filter(b => b.scanned).length;
+      const root = document.getElementById("screen-ops");
+      if (root) {
+        const counter = Array.from(root.querySelectorAll("div, span"))
+          .find(el => el.children.length === 0 && /^\d+\s*\/\s*\d+\s*Collected$/i.test(el.textContent.trim()));
+        if (counter) counter.textContent = `${scannedCount} / ${bags.length} Collected`;
+      }
+
       list.innerHTML = bags.map((b, i) => `
-        <div class="bag-item ${b.scanned ? "scanned" : ""}" onclick="toggleBag(${i})">
-          <div class="bag-left"><div class="bag-tag" style="background:${b.color};"></div>
-            <div><div style="font-weight:800;font-size:14px;">${b.id} &bull; ${b.student}</div>
-            <div style="font-size:12px;color:var(--ink-muted);">${b.item}</div></div>
+        <div class="bag-item ${b.scanned ? "scanned" : ""}" onclick="toggleBag(${i})" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid ${b.scanned ? "#99F6E4" : "#E5E7EB"};background:${b.scanned ? "#F0FDFA" : "#FFFFFF"};border-radius:12px;margin-bottom:8px;cursor:pointer;">
+          <div class="bag-left" style="display:flex;align-items:center;gap:10px;">
+            <div class="bag-tag" style="width:10px;height:36px;border-radius:6px;background:${b.color};flex-shrink:0;"></div>
+            <div>
+              <div style="font-weight:800;font-size:14px;">${b.id} &bull; ${b.student}</div>
+              <div style="font-size:12px;color:var(--ink-muted);">${b.item}</div>
+            </div>
           </div>
+          <span style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap;background:${b.scanned ? "#0D9488" : "#F3F4F6"};color:${b.scanned ? "#FFFFFF" : "#374151"};">
+            ${b.scanned ? "&#10003; Collected" : "Scan QR"}
+          </span>
         </div>`).join("");
     }
 
     function toggleBag(idx) {
       bags[idx].scanned = !bags[idx].scanned;
       renderBags();
+      showToast(
+        bags[idx].scanned
+          ? `${bags[idx].id} QR verified & picked up`
+          : `${bags[idx].id} reset to awaiting pickup`
+      );
+    }
+
+    function protectPublicOAuthButton() {
+      if (["localhost", "127.0.0.1"].includes(location.hostname)) return;
+      Array.from(document.querySelectorAll("a, button"))
+        .filter(el => /connect swiggy mcp/i.test(el.textContent) || (el.getAttribute("href") || "").includes("/auth/login"))
+        .forEach(el => {
+          el.textContent = "Simulated MCP (Live in Video)";
+          el.title = "Public demo runs safely without Swiggy login; live OAuth is shown in the walkthrough video.";
+          if (el.tagName === "A") el.setAttribute("href", "#");
+          el.onclick = (ev) => {
+            ev.preventDefault();
+            showToast("Public link runs in safe simulated MCP mode (live OAuth in video)");
+          };
+        });
     }
 
     function openMcpModal() { document.getElementById("mcpModal").classList.add("open"); }
@@ -924,9 +1141,14 @@ const tables = await dineoutClient.callTool("search_restaurants", { party_size: 
     function closeNewWaveModal() { document.getElementById("newWaveModal").classList.remove("open"); }
 
     renderWaves();
+    setOpsMode("after", true);
     renderBags();
     checkMcpStatus();
+    protectPublicOAuthButton();
+    setTimeout(protectPublicOAuthButton, 800);
     loadWaves();
   </script>
 </body>
 </html>
+
+    
