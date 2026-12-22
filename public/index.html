@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Swiggy Campus Wave — Interactive 3-Screen Prototype</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --orange: #FC8019;
+      --orange-dark: #C2410C;
+      --orange-soft: #FFF7ED;
+      --emerald: #0F766E;
+      --emerald-bright: #10B981;
+      --emerald-soft: #ECFDF5;
+      --ink: #18181B;
+      --ink-muted: #52525B;
+      --bg: #F5F2EE;
+      --card: #FFFFFF;
+      --border: #E6E1DA;
+      --red: #B91C1C;
+      --red-soft: #FEF2F2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Header */
+    .topbar {
+      background: #171311;
+      color: #FAF8F5;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 3px solid var(--orange);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--orange); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 800;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand-sub { font-size: 11px; color: #A8A29E; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .pill-verified {
+      background: rgba(16, 185, 129, 0.18); color: #34D399;
+      padding: 2px 7px; border-radius: 99px; font-weight: 700; font-size: 10px;
+    }
+
+    .nav-tabs {
+      display: flex; background: #26201D; padding: 4px; border-radius: 12px; gap: 4px;
+    }
+    .nav-tab {
+      background: transparent; color: #D6D3D1; border: none;
+      padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px;
+      cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.18s;
+      font-family: inherit;
+    }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active { background: var(--orange); color: #171311; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .hostel-select {
+      background: #26201D; color: #FAF8F5; border: 1px solid #3F3834;
+      padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+    }
+    .btn-mcp-code {
+      background: #26201D; color: #34D399; border: 1px solid #0F766E;
+      padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    }
+    .btn-mcp-code:hover { background: #0F766E; color: #fff; }
+    .mcp-auth-badge {
+      background: #26201D; color: #FCA5A5; border: 1px solid #B91C1C;
+      padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-decoration: none; font-family: 'JetBrains Mono', monospace;
+    }
+    .mcp-auth-badge.connected { background: rgba(16, 185, 129, 0.18); color: #34D399; border-color: #10B981; }
+
+    /* Container */
+    .main { max-width: 1220px; margin: 0 auto; padding: 24px 20px 60px; }
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Common Cards & Buttons */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+      box-shadow: 0 2px 10px rgba(24,24,27,0.03);
+    }
+    .btn-primary {
+      background: var(--orange); color: #171311; border: none;
+      padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 13px;
+      cursor: pointer; font-family: inherit; transition: 0.15s;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-primary:hover { background: #EA6D0C; }
+    .btn-emerald {
+      background: var(--emerald); color: #fff; border: none;
+      padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px;
+      cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-ghost {
+      background: var(--bg); color: var(--ink); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 13px;
+      cursor: pointer; font-family: inherit;
+    }
+
+    /* SCREEN 1: WAVE RADAR */
+    .radar-hero {
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 20px;
+    }
+    .hero-banner {
+      background: linear-gradient(125deg, #171311 0%, #2A201B 100%);
+      color: #FAF8F5; border-radius: 16px; padding: 22px 26px;
+      display: flex; justify-content: space-between; align-items: center; gap: 20px;
+    }
+    .hero-kicker { font-size: 11px; color: var(--orange); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .hero-h1 { font-size: 26px; font-weight: 800; margin: 6px 0; }
+    .hero-p { font-size: 14px; color: #D6D3D1; }
+    .savings-pill {
+      background: #241F1C; border: 1px solid #3D332E; border-radius: 12px; padding: 14px 18px;
+      text-align: center; min-width: 145px;
+    }
+    .savings-num { font-size: 28px; font-weight: 800; color: #34D399; }
+    .savings-lbl { font-size: 11px; color: #A8A29E; margin-top: 2px; }
+
+    .fee-compare {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
+      display: flex; flex-direction: column; justify-content: center; gap: 10px;
+    }
+    .fee-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .fee-bar-wrap { height: 10px; background: #EAE6DF; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .fee-bar-solo { height: 100%; width: 100%; background: var(--red); border-radius: 99px; }
+    .fee-bar-wave { height: 100%; width: 79%; background: var(--emerald-bright); border-radius: 99px; }
+
+    .section-hdr {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
+    }
+    .wave-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .wave-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+      display: flex; flex-direction: column; gap: 14px; transition: 0.16s;
+    }
+    .wave-card.joined { border: 2px solid var(--emerald); background: #FBFEFD; }
+    .wave-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .rest-name { font-size: 18px; font-weight: 800; }
+    .rest-meta { font-size: 12px; color: var(--ink-muted); margin-top: 3px; }
+    .timer-badge {
+      background: #FFF7ED; color: var(--orange-dark); border: 1px solid #FED7AA;
+      padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; white-space: nowrap;
+    }
+    .timer-badge.urgent { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+    .progress-box { background: #F8F6F3; border-radius: 10px; padding: 12px; }
+    .progress-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .progress-track { height: 9px; background: #E5E0D8; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .dish-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; border-top: 1px dashed var(--border); font-size: 13px;
+    }
+    .veg-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+      border: 1.5px solid #16A34A; margin-right: 6px; vertical-align: middle; position: relative;
+    }
+    .veg-dot::after {
+      content: ""; position: absolute; inset: 1.5px; background: #16A34A; border-radius: 50%;
+    }
+    .nonveg-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+      border: 1.5px solid #DC2626; margin-right: 6px; vertical-align: middle; position: relative;
+    }
+    .nonveg-dot::after {
+      content: ""; position: absolute; inset: 1.5px; background: #DC2626; border-radius: 50%;
+    }
+
+    /* SCREEN 2: MCP CONCIERGE */
+    .mcp-layout { display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 18px; align-items: start; }
+    .chat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      display: flex; flex-direction: column; height: 610px; overflow: hidden;
+    }
+    .chat-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; background: #FAF8F5;
+    }
+    .scenario-bar {
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      display: flex; gap: 8px; flex-wrap: wrap; background: #fff;
+    }
+    .scenario-chip {
+      background: var(--orange-soft); border: 1px solid #FED7AA; color: var(--orange-dark);
+      padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: 0.15s;
+    }
+    .scenario-chip:hover { background: var(--orange); color: #171311; }
+    .chat-feed {
+      flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    .msg-user {
+      align-self: flex-end; background: #18181B; color: #FAF8F5;
+      padding: 11px 15px; border-radius: 14px 14px 2px 14px; max-width: 82%; font-size: 14px;
+    }
+    .msg-bot {
+      align-self: flex-start; background: #F8F6F3; border: 1px solid var(--border);
+      padding: 14px 16px; border-radius: 14px 14px 14px 2px; max-width: 96%; font-size: 14px; width: 100%;
+    }
+    .chat-input-bar {
+      padding: 12px 14px; border-top: 1px solid var(--border); display: flex; gap: 10px; background: #FAF8F5;
+    }
+    .chat-input {
+      flex: 1; border: 1px solid #D6D3D1; border-radius: 10px; padding: 11px 14px;
+      font-size: 14px; font-family: inherit; outline: none; background: #fff;
+    }
+    .chat-input:focus { border-color: var(--orange); }
+
+    /* Decision Cards inside Chat */
+    .solo-result {
+      background: #fff; border: 1.5px solid var(--emerald); border-radius: 12px; padding: 14px; margin-top: 10px;
+    }
+    .bill-line { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; color: #3F3F46; }
+    .bill-total {
+      display: flex; justify-content: space-between; font-size: 15px; font-weight: 800;
+      padding-top: 8px; margin-top: 6px; border-top: 1px solid var(--border);
+    }
+    .squad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .arb-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .arb-card.recommended { border: 2px solid var(--orange); background: #FFFCF8; }
+    .arb-tag {
+      font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+      padding: 3px 8px; border-radius: 99px; display: inline-block; width: fit-content;
+    }
+
+    /* MCP Inspector */
+    .inspector-card {
+      background: #141210; color: #E7E5E4; border-radius: 16px;
+      height: 610px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #2C2521;
+    }
+    .inspector-hdr {
+      padding: 15px 18px; border-bottom: 1px solid #2C2521;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .live-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34D399; margin-right: 6px;
+    }
+    .inspector-log { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .trace-item {
+      background: #1F1B18; border: 1px solid #352E2A; border-radius: 10px; padding: 10px 12px; font-size: 12px;
+    }
+    .trace-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .trace-tool { color: #FC8019; font-weight: 700; }
+    .trace-ms { color: #34D399; font-size: 11px; }
+    .trace-srv { color: #A8A29E; font-size: 10px; margin-bottom: 5px; }
+    .trace-json {
+      background: #0F0D0C; border-radius: 6px; padding: 8px; color: #D6D3D1;
+      font-size: 11px; line-height: 1.45; overflow-x: auto; white-space: pre;
+    }
+
+    /* SCREEN 3: BATCH OPS */
+    .ops-toggle-bar {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+    }
+    .seg-toggle { display: flex; background: #EFECE7; padding: 4px; border-radius: 10px; gap: 4px; }
+    .seg-btn {
+      border: none; background: transparent; padding: 9px 18px; border-radius: 8px;
+      font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; color: #52525B;
+    }
+    .seg-btn.active-before { background: var(--red); color: #fff; }
+    .seg-btn.active-after { background: var(--emerald); color: #fff; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .kpi-box { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .kpi-lbl { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
+    .kpi-val { font-size: 32px; font-weight: 800; margin: 6px 0 3px; }
+    .kpi-sub { font-size: 12px; font-weight: 700; }
+
+    .ops-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+    .bag-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .bag-item {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 13px 16px;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+      transition: 0.15s; background: #FAF8F5;
+    }
+    .bag-item.scanned { background: #ECFDF5; border-color: var(--emerald); }
+    .bag-tag {
+      width: 10px; height: 36px; border-radius: 5px; margin-right: 12px;
+    }
+    .bag-left { display: flex; align-items: center; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
+      align-items: center; justify-content: center; z-index: 999; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #171311; color: #FAF8F5; border-radius: 16px; max-width: 720px; width: 100%;
+      padding: 24px; border: 1px solid #352E2A; max-height: 88vh; overflow-y: auto;
+    }
+    .code-pre {
+      background: #0D0B0A; border: 1px solid #2C2521; border-radius: 10px; padding: 14px;
+      font-size: 12px; color: #E7E5E4; overflow-x: auto; line-height: 1.5; margin-top: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; background: #18181B; color: #fff;
+      padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      border-left: 4px solid var(--emerald-bright); box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      display: none; z-index: 1000;
+    }
+    .toast.show { display: block; animation: fadeIn 0.2s ease; }
+
+    @media (max-width: 900px) {
+      .radar-hero, .wave-grid, .mcp-layout, .ops-grid, .kpi-row, .squad-grid { grid-template-columns: 1fr; }
+      .chat-card, .inspector-card { height: 500px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-wave-square"></i></div>
+      <div>
+        <div class="brand-title">Swiggy Campus Wave</div>
+        <div class="brand-sub">
+          <span class="pill-verified"><i class="fa-solid fa-graduation-cap"></i> STUDENT REWARDS</span>
+          <span>Live Prototype &bull; Zero-CAPEX Demo</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-screen="radar" onclick="switchScreen('radar')">
+        <i class="fa-solid fa-tower-broadcast"></i> 1. Wave Radar
+      </button>
+      <button class="nav-tab" data-screen="mcp" onclick="switchScreen('mcp')">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> 2. MCP Concierge
+      </button>
+      <button class="nav-tab" data-screen="ops" onclick="switchScreen('ops')">
+        <i class="fa-solid fa-boxes-stacked"></i> 3. Batch Ops
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <select class="hostel-select" id="hostelSelect" onchange="changeHostel()">
+        <option value="Block B Gate">📍 Hostel Block B Gate</option>
+        <option value="Block D Gate">📍 Hostel Block D Gate</option>
+        <option value="Girls Hostel H3">📍 Girls Hostel H3 Gate</option>
+      </select>
+      <button class="btn-mcp-code" onclick="openMcpModal()">
+        <i class="fa-solid fa-code"></i> Live MCP Wiring
+      </button>
+      <a id="mcpAuthBadge" class="mcp-auth-badge" href="/auth/login">
+        <i class="fa-solid fa-plug-circle-xmark"></i> Connect Swiggy MCP
+      </a>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ================= SCREEN 1: HOSTEL WAVE RADAR ================= -->
+    <section class="screen active" id="screen-radar">
+      <div class="radar-hero">
+        <div class="hero-banner">
+          <div>
+            <div class="hero-kicker" id="radarKicker">LIVE DROP WAVES &bull; BLOCK B GATE</div>
+            <h1 class="hero-h1">Join an Open Hostel Wave</h1>
+            <p class="hero-p">Zero coordination. Individual checkout &amp; bag labels. One batched rider unlocks <b>₹0 delivery</b>.</p>
+          </div>
+          <div class="savings-pill">
+            <div class="savings-num" id="totalSaved">₹420</div>
+            <div class="savings-lbl">Block B saved tonight</div>
+          </div>
+        </div>
+
+        <div class="fee-compare">
+          <div style="font-size:13px;font-weight:800;color:#18181B;">₹180 Basket Fee Wall</div>
+          <div>
+            <div class="fee-row"><span>Solo Checkout (+₹68 fees)</span><b style="color:var(--red);">₹248</b></div>
+            <div class="fee-bar-wrap"><div class="fee-bar-solo"></div></div>
+          </div>
+          <div>
+            <div class="fee-row"><span>Campus Wave (₹0 delivery)</span><b style="color:var(--emerald);">₹196 (-21%)</b></div>
+            <div class="fee-bar-wrap"><div class="fee-bar-wave"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-hdr">
+        <div style="font-size:18px;font-weight:800;">Active 15-Min Waves Near Campus (&le; 2 km)</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <span style="font-size:13px;color:var(--ink-muted);font-weight:600;" id="cartSummaryBadge">Cart: 0 waves joined</span>
+          <button class="btn-primary" onclick="openNewWaveModal()"><i class="fa-solid fa-plus"></i> Start Wave</button>
+        </div>
+      </div>
+
+      <div class="wave-grid" id="waveGrid"></div>
+    </section>
+
+    <!-- ================= SCREEN 2: SWIGGY MCP CONCIERGE ================= -->
+    <section class="screen" id="screen-mcp">
+      <div class="mcp-layout">
+        <!-- Left Chat Pane -->
+        <div class="chat-card">
+          <div class="chat-header">
+            <div>
+              <div style="font-weight:800;font-size:16px;"><i class="fa-solid fa-robot" style="color:var(--orange);margin-right:7px;"></i>Swiggy Budget &amp; Squad Concierge</div>
+              <div style="font-size:12px;color:var(--ink-muted);">Tool-calling over live Food + Dineout MCP catalogs</div>
+            </div>
+            <button class="btn-ghost" style="padding:6px 10px;font-size:12px;" onclick="resetChat()">Clear</button>
+          </div>
+
+          <div class="scenario-bar">
+            <button class="scenario-chip" onclick="runScenario('solo')">
+              <i class="fa-solid fa-bolt"></i> Solo: "₹180 budget, spicy veg, active wave"
+            </button>
+            <button class="scenario-chip" onclick="runScenario('squad')">
+              <i class="fa-solid fa-users"></i> Squad: "8 friends, 3 veg 5 non-veg, ₹350/head"
+            </button>
+          </div>
+
+          <div class="chat-feed" id="chatFeed">
+            <div class="msg-bot">
+              <div style="font-weight:700;margin-bottom:4px;">Hey! Ready to solve dinner in under 60 seconds.</div>
+              <div style="color:var(--ink-muted);font-size:13px;">Try a scenario chip above or type your own constraint (budget, veg/non-veg count, active hostel wave, or Dineout tonight).</div>
+            </div>
+          </div>
+
+          <form class="chat-input-bar" onsubmit="handleCustomQuery(event)">
+            <input class="chat-input" id="chatInput" placeholder="e.g. ₹180 spicy veg wave OR 6 friends ₹300/head tonight..." />
+            <button type="submit" class="btn-primary"><i class="fa-solid fa-paper-plane"></i> Ask MCP</button>
+          </form>
+        </div>
+
+        <!-- Right Live MCP Tool-Call Inspector -->
+        <div class="inspector-card">
+          <div class="inspector-hdr">
+            <div class="mono" style="font-size:13px;font-weight:700;">
+              <span class="live-dot"></span>MCP TOOL-CALL INSPECTOR
+            </div>
+            <span class="mono" style="font-size:11px;color:#A8A29E;">OAuth 2.1 + PKCE</span>
+          </div>
+          <div class="inspector-log" id="mcpLog">
+            <div class="trace-item">
+              <div class="trace-srv mono">READY &bull; STREAMABLE HTTP ENDPOINTS</div>
+              <div class="trace-json mono">{
+  "food": "https://mcp.swiggy.com/food",
+  "dineout": "https://mcp.swiggy.com/dineout",
+  "mode": "Simulated Sandbox (toggle Live MCP Wiring)",
+  "tools_loaded": 31
+}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 3: BATCH OPS MINI-VIEW ================= -->
+    <section class="screen" id="screen-ops">
+      <div class="ops-toggle-bar">
+        <div>
+          <div style="font-size:18px;font-weight:800;">Rider &amp; Gate Drop-Rack Logistics View</div>
+          <div style="font-size:13px;color:var(--ink-muted);">4 independent ₹180 orders from <b>Biryani Blues Express &rarr; <span id="opsHostelName">Block B Gate</span></b></div>
+        </div>
+        <div class="seg-toggle">
+          <button class="seg-btn" id="btnBefore" onclick="setOpsMode('before')">Before: 4 Solo Trips</button>
+          <button class="seg-btn active-after" id="btnAfter" onclick="setOpsMode('after')">After: 1 Campus Wave</button>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-lbl">Riders Dispatched</div>
+          <div class="kpi-val" id="kpiRiders" style="color:var(--emerald);">1</div>
+          <div class="kpi-sub" id="kpiRidersSub" style="color:var(--emerald);">-75% duplicate trips</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Total Gate Wait Time</div>
+          <div class="kpi-val" id="kpiWait" style="color:var(--emerald);">2.5 min</div>
+          <div class="kpi-sub" id="kpiWaitSub" style="color:var(--emerald);">1 rack drop vs 18 min</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Modeled Delivery CPO</div>
+          <div class="kpi-val" id="kpiCpo" style="color:var(--emerald);">₹22</div>
+          <div class="kpi-sub" id="kpiCpoSub" style="color:var(--emerald);">-60% vs ₹55 solo</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Contribution Margin / Order</div>
+          <div class="kpi-val" id="kpiMargin" style="color:var(--emerald);">+₹21</div>
+          <div class="kpi-sub" id="kpiMarginSub" style="color:var(--emerald);">Zero promo burn needed</div>
+        </div>
+      </div>
+
+      <div class="ops-grid">
+        <!-- Route Convergence Diagram -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div style="font-weight:800;font-size:16px;" id="routeTitle">Batched Dispatch Schematic (1 Rider)</div>
+            <span class="mono" style="font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;background:#ECFDF5;color:var(--emerald);" id="routeBadge">WAVE-B14</span>
+          </div>
+          <div style="background:#FAF8F5;border-radius:12px;padding:24px 18px;border:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--ink-muted);margin-bottom:10px;">
+              <span>KITCHEN (1.4 KM)</span>
+              <span id="routeMidLabel" style="color:var(--emerald);">1 CONSOLIDATED ROUTE</span>
+              <span>GATE RACK</span>
+            </div>
+            <svg id="opsSvg" width="100%" height="200" viewBox="0 0 540 200" fill="none"></svg>
+          </div>
+          <div style="font-size:13px;color:var(--ink-muted);margin-top:12px;" id="routeNote">
+            One thermal crate holds 4 individually sealed &amp; color-coded bags. Rider scans a single gate QR once, completing all 4 drops in under 2.5 minutes.
+          </div>
+        </div>
+
+        <!-- QR Drop-Rack Hand-off Simulator -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-weight:800;font-size:16px;">Gate Drop-Rack QR Handoff</div>
+            <span class="mono" style="font-size:12px;font-weight:700;color:var(--emerald);" id="pickupCount">1 / 4 Collected</span>
+          </div>
+          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">Click any bag below to simulate student QR pickup scan:</div>
+          <div class="bag-list" id="bagList"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- LIVE MCP WIRING CODE MODAL -->
+  <div class="modal-backdrop" id="mcpModal" onclick="if(event.target===this) closeMcpModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-size:18px;font-weight:800;"><i class="fa-solid fa-plug" style="color:#34D399;margin-right:8px;"></i>Wire Real Swiggy Builders Club MCP</div>
+        <button class="btn-ghost" style="padding:5px 10px;" onclick="closeMcpModal()">Close</button>
+      </div>
+      <p style="font-size:13px;color:#D6D3D1;line-height:1.5;">
+        Swiggy officially exposes <b>Food</b>, <b>Dineout</b>, and <b>Instamart</b> over Streamable HTTP MCP with OAuth 2.1 + PKCE (runs locally on <code class="mono">http://localhost</code> with no prod allowlist needed during prototyping).
+      </p>
+      <div class="mono" style="font-size:12px;color:#FC8019;margin-top:16px;font-weight:700;">1. MCP Client Config (Claude / Cursor / Local Agent)</div>
+      <pre class="code-pre mono">{
+  "mcpServers": {
+    "swiggy-food": { "url": "https://mcp.swiggy.com/food" },
+    "swiggy-dineout": { "url": "https://mcp.swiggy.com/dineout" }
+  }
+}</pre>
+      <div class="mono" style="font-size:12px;color:#34D399;margin-top:16px;font-weight:700;">2. Tool-Call Sequence Inside Your Local Node.js Bridge</div>
+      <pre class="code-pre mono">// Connect using @modelcontextprotocol/sdk (StreamableHTTPClientTransport)
+// Step A: Resolve hostel drop pin
+const addr = await foodClient.callTool("get_addresses", {});
+// Step B: Search open kitchens <= 2km & match ₹180 cap
+const spots = await foodClient.callTool("search_restaurants", { query: "spicy veg", lat, lng });
+const menu  = await foodClient.callTool("search_menu", { restaurant_id: spots[0].id, veg: true });
+// Step C: Batch cart update in ONE call (no auto-place order!)
+await foodClient.callTool("update_food_cart", { items: [{ id: bestDish.id, qty: 1 }] });
+// Step D: Squad arbitrage via Swiggy Dineout MCP
+const tables = await dineoutClient.callTool("search_restaurants", { party_size: 8, slot: "20:00" });</pre>
+    </div>
+  </div>
+
+  <!-- NEW WAVE MODAL -->
+  <div class="modal-backdrop" id="newWaveModal" onclick="if(event.target===this) closeNewWaveModal()">
+    <div class="modal-box" style="max-width:440px;background:#fff;color:#18181B;border-color:var(--border);">
+      <div style="font-size:18px;font-weight:800;margin-bottom:12px;">Open a 15-Min Hostel Wave</div>
+      <label style="font-size:12px;font-weight:700;color:var(--ink-muted);">Restaurant (&le; 2 km radius)</label>
+      <input id="nwRest" value="South Express Dosa Hub" style="width:100%;padding:10px;margin:6px 0 12px;border:1px solid #D6D3D1;border-radius:8px;font-family:inherit;" />
+      <label style="font-size:12px;font-weight:700;color:var(--ink-muted);">Anchor Dish &amp; Price (₹)</label>
+      <div style="display:flex;gap:8px;margin:6px 0 16px;">
+        <input id="nwDish" value="Ghee Podi Masala Dosa" style="flex:2;padding:10px;border:1px solid #D6D3D1;border-radius:8px;font-family:inherit;" />
+        <input id="nwPrice" type="number" value="139" style="flex:1;padding:10px;border:1px solid #D6D3D1;border-radius:8px;font-family:inherit;" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn-ghost" onclick="closeNewWaveModal()">Cancel</button>
+        <button class="btn-primary" onclick="createCustomWave()">Launch Wave</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ================= STATE =================
+    let currentHostel = "Block B Gate";
+    let totalSaved = 420;
+    let joinedCount = 0;
+
+    let waves = [];
+
+    // ================= NAVIGATION & HELPERS =================
+    function switchScreen(name) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById("screen-" + name).classList.add("active");
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.screen === name));
+      if (name === "ops") renderOpsSvg(currentOpsMode);
+    }
+
+    function changeHostel() {
+      currentHostel = document.getElementById("hostelSelect").value;
+      document.getElementById("radarKicker").textContent = "LIVE DROP WAVES • " + currentHostel.toUpperCase();
+      document.getElementById("opsHostelName").textContent = currentHostel;
+      loadWaves();
+      showToast("Switched drop-point to " + currentHostel);
+    }
+
+    async function checkMcpStatus() {
+      try {
+        const { connected } = await fetch("/auth/status").then(r => r.json());
+        const badge = document.getElementById("mcpAuthBadge");
+        if (connected || new URLSearchParams(location.search).get("swiggy") === "connected") {
+          badge.className = "mcp-auth-badge connected";
+          badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Live Swiggy MCP Connected';
+          badge.removeAttribute("href");
+        } else {
+          badge.className = "mcp-auth-badge";
+          badge.innerHTML = '<i class="fa-solid fa-plug-circle-xmark"></i> Connect Swiggy MCP';
+          badge.href = "/auth/login";
+        }
+      } catch (_) {
+        showToast("Could not check Swiggy MCP status");
+      }
+    }
+
+    async function loadWaves() {
+      try {
+        const { waves: liveWaves } = await fetch("/api/waves?hostel=Hostel " + encodeURIComponent(currentHostel)).then(r => r.json());
+        waves = liveWaves.map(w => {
+          const anchor = w.orders?.[0];
+          return {
+            id: w.id,
+            name: w.restaurantName,
+            dist: w.distanceKm + " km",
+            rating: "4.5",
+            joined: w.joined,
+            target: w.minOrdersForFreeDelivery,
+            secs: w.secondsRemaining,
+            joinedByMe: false,
+            dish: anchor?.item || "Campus Wave Combo",
+            price: Number(anchor?.price || 149),
+            isVeg: !/chicken|kebab/i.test(anchor?.item || "")
+          };
+        });
+        renderWaves();
+      } catch (err) {
+        showToast("Could not load live waves: " + err.message);
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function formatTime(s) {
+      const m = Math.floor(Math.max(0, s) / 60);
+      const sec = Math.max(0, s) % 60;
+      return String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+    }
+
+    // ================= SCREEN 1: WAVE RADAR =================
+    function renderWaves() {
+      const grid = document.getElementById("waveGrid");
+      grid.innerHTML = waves.map(w => {
+        const pct = Math.min(100, Math.round((w.joined / w.target) * 100));
+        const unlocked = w.joined >= w.target - 1;
+        const fillCol = w.joined >= w.target ? "#0F766E" : (unlocked ? "#10B981" : "#FC8019");
+        const urgent = w.secs < 300;
+        return `
+          <div class="wave-card ${w.joinedByMe ? 'joined' : ''}">
+            <div class="wave-top">
+              <div>
+                <div class="rest-name">${w.name}</div>
+                <div class="rest-meta">⭐ ${w.rating} &bull; ${w.dist} from ${currentHostel} &bull; ${unlocked ? '<b style="color:var(--emerald)">₹0 Delivery Live</b>' : 'Join to unlock ₹0'}</div>
+              </div>
+              <div class="timer-badge mono ${urgent ? 'urgent' : ''}" id="timer-${w.id}">
+                <i class="fa-regular fa-clock"></i> ${formatTime(w.secs)}
+              </div>
+            </div>
+            <div class="progress-box">
+              <div class="progress-top">
+                <span>${w.joined}/${w.target} students joined</span>
+                <span style="color:${fillCol}">${w.joined >= w.target ? '₹0 UNLOCKED (BATCH READY)' : (w.target - w.joined) + ' slot' + (w.target - w.joined > 1 ? 's' : '') + ' left'}</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%;background:${fillCol};"></div>
+              </div>
+            </div>
+            <div class="dish-row">
+              <div>
+                <span class="${w.isVeg ? 'veg-dot' : 'nonveg-dot'}"></span>
+                <b>${w.dish}</b> &bull; <span class="mono">₹${w.price}</span>
+              </div>
+              <button class="${w.joinedByMe ? 'btn-emerald' : 'btn-primary'}" onclick="toggleWave('${w.id}')">
+                ${w.joinedByMe ? '<i class="fa-solid fa-check"></i> Joined (₹0)' : 'Join Wave (₹0)'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("totalSaved").textContent = "₹" + totalSaved;
+      document.getElementById("cartSummaryBadge").textContent = "Cart: " + joinedCount + " wave" + (joinedCount !== 1 ? "s" : "") + " joined";
+    }
+
+    async function toggleWave(id) {
+      const w = waves.find(x => x.id === id);
+      if (!w) return;
+
+      if (!w.joinedByMe) {
+        try {
+          const response = await fetch("/api/waves/" + encodeURIComponent(id) + "/join", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              student: "You (Campus Wave)",
+              item: w.dish,
+              price: w.price
+            })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Unable to join wave");
+          w.joinedByMe = true;
+          joinedCount += 1;
+          totalSaved += 45;
+          showToast("Joined " + w.name + " wave! Bag " + result.bagCode);
+          await loadWaves();
+        } catch (err) {
+          showToast(err.message);
+        }
+      } else {
+        w.joinedByMe = false;
+        joinedCount = Math.max(0, joinedCount - 1);
+        totalSaved = Math.max(0, totalSaved - 45);
+        renderWaves();
+        showToast("Left " + w.name + " wave.");
+      }
+    }
+
+    function openNewWaveModal() { document.getElementById("newWaveModal").classList.add("open"); }
+    function closeNewWaveModal() { document.getElementById("newWaveModal").classList.remove("open"); }
+    function createCustomWave() {
+      const name = document.getElementById("nwRest").value.trim() || "Campus Cafe";
+      const dish = document.getElementById("nwDish").value.trim() || "Combo Meal";
+      const price = parseInt(document.getElementById("nwPrice").value, 10) || 149;
+      showToast("Custom wave launching for " + name);
+      closeNewWaveModal();
+    }
+
+    // Live countdown tick
+    setInterval(() => {
+      waves.forEach(w => {
+        w.secs = w.secs > 1 ? w.secs - 1 : 900;
+        const el = document.getElementById("timer-" + w.id);
+        if (el) {
+          el.innerHTML = `<i class="fa-regular fa-clock"></i> ${formatTime(w.secs)}`;
+          el.classList.toggle("urgent", w.secs < 300);
+        }
+      });
+    }, 1000);
+
+    // ================= SCREEN 2: SWIGGY MCP CONCIERGE =================
+    function appendLog(server, tool, ms, payload) {
+      const log = document.getElementById("mcpLog");
+      const div = document.createElement("div");
+      div.className = "trace-item";
+      div.innerHTML = `
+        <div class="trace-top">
+          <span class="trace-tool mono">${tool}()</span>
+          <span class="trace-ms mono">${ms} ms &bull; 200 OK</span>
+        </div>
+        <div class="trace-srv mono">${server}</div>
+        <div class="trace-json mono">${JSON.stringify(payload, null, 2)}</div>
+      `;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function appendMsg(html, isUser = false) {
+      const feed = document.getElementById("chatFeed");
+      const div = document.createElement("div");
+      div.className = isUser ? "msg-user" : "msg-bot";
+      div.innerHTML = html;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function resetChat() {
+      document.getElementById("chatFeed").innerHTML = `<div class="msg-bot"><div style="font-weight:700;">Cleared. Run a Solo or Squad MCP scenario!</div></div>`;
+      document.getElementById("mcpLog").innerHTML = `<div class="trace-item"><div class="trace-srv mono">SESSION RESET &bull; AWAITING PROMPT</div></div>`;
+    }
+
+    async function runScenario(type, customText) {
+      const prompt = customText || (type === "squad"
+        ? "8 friends, 3 veg 5 non-veg, ₹350 per head max, tonight at 8 PM near campus."
+        : "I have ₹180 all-in, want something spicy and veg, attach me to an active hostel wave.");
+      appendMsg(prompt, true);
+
+      try {
+        const res = await fetch("/api/concierge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, mode: type, hostel: "Hostel " + currentHostel })
+        });
+        const { liveMcp, traceLog = [], result } = await res.json();
+
+        document.getElementById("mcpLog").innerHTML = "";
+        traceLog.forEach(trace => appendLog(
+          trace.server || "mcp.swiggy.com",
+          trace.tool || "tool_call",
+          trace.latencyMs ?? 0,
+          { args: trace.args, status: trace.status, error: trace.error }
+        ));
+
+        if (!result) throw new Error("The concierge returned no recommendation");
+        const cards = (result.cards || []).map(card => `
+          <div class="arb-card ${card.type === "squad_dineout" ? "recommended" : ""}">
+            <span class="arb-tag" style="background:#FFF7ED;color:var(--orange-dark);">${card.type || "recommendation"}</span>
+            <div style="font-weight:800;font-size:15px;">${card.title || "Campus recommendation"}</div>
+            <div style="font-size:12px;color:var(--ink-muted);">${card.restaurant || ""}</div>
+            <div style="font-size:22px;font-weight:800;">₹${card.totalCost || 0}
+              <span style="font-size:12px;font-weight:600;color:var(--ink-muted);">/ ₹${card.perPersonCost || card.totalCost || 0} per person</span>
+            </div>
+            ${(card.highlights || []).map(item => `<div style="font-size:12px;">&bull; ${item}</div>`).join("")}
+            ${card.type === "solo_wave" ? `
+              <button class="btn-emerald" style="justify-content:center;margin-top:auto;" onclick='confirmPushToSwiggyCart(${JSON.stringify(card).replace(/'/g, "&#39;")})'>
+                <i class="fa-solid fa-cart-plus"></i> Confirm &amp; Push to Swiggy Cart
+              </button>` : ""}
+          </div>`).join("");
+
+        appendMsg(`
+          <div style="font-weight:800;color:${liveMcp ? "var(--emerald)" : "var(--orange-dark)"};">
+            ${liveMcp ? "Live Swiggy MCP result" : "Concierge result (simulated fallback)"}
+          </div>
+          <div style="margin:8px 0;">${result.headline || ""}</div>
+          <div style="font-size:13px;color:var(--ink-muted);margin-bottom:10px;">${result.recommendation || ""}</div>
+          <div class="squad-grid">${cards}</div>
+        `);
+      } catch (err) {
+        appendMsg(`<div style="color:var(--red);font-weight:700;">Concierge error: ${err.message}</div>`);
+      }
+    }
+
+    async function confirmPushToSwiggyCart(card) {
+      try {
+        const res = await fetch("/api/cart/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            confirmed: true,
+            waveId: card.waveId,
+            items: [{ id: card.waveId || card.title, qty: 1 }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Cart sync failed");
+        (data.traceLog || []).forEach(trace => appendLog(
+          trace.server || "mcp.swiggy.com/food", trace.tool, trace.latencyMs || 0, trace.args || {}
+        ));
+        showToast("Confirmed: cart sync request sent to Swiggy MCP");
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function handleCustomQuery(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      const isSquad = /friend|group|squad|club|dineout|people|head|tonight|pm/i.test(val);
+      runScenario(isSquad ? "squad" : "solo", val);
+    }
+
+    let currentOpsMode = "after";
+
+    function setOpsMode(mode) {
+      currentOpsMode = mode;
+      document.getElementById("btnBefore").className = "seg-btn" + (mode === "before" ? " active-before" : "");
+      document.getElementById("btnAfter").className = "seg-btn" + (mode === "after" ? " active-after" : "");
+      showToast(mode === "before" ? "Showing 4 solo trips" : "Showing 1 Campus Wave batch");
+    }
+
+    function renderOpsSvg(mode) {}
+
+    function renderBags() {
+      const list = document.getElementById("bagList");
+      if (!list) return;
+      list.innerHTML = bags.map((b, i) => `
+        <div class="bag-item ${b.scanned ? "scanned" : ""}" onclick="toggleBag(${i})">
+          <div class="bag-left"><div class="bag-tag" style="background:${b.color};"></div>
+            <div><div style="font-weight:800;font-size:14px;">${b.id} &bull; ${b.student}</div>
+            <div style="font-size:12px;color:var(--ink-muted);">${b.item}</div></div>
+          </div>
+        </div>`).join("");
+    }
+
+    function toggleBag(idx) {
+      bags[idx].scanned = !bags[idx].scanned;
+      renderBags();
+    }
+
+    function openMcpModal() { document.getElementById("mcpModal").classList.add("open"); }
+    function closeMcpModal() { document.getElementById("mcpModal").classList.remove("open"); }
+    function openNewWaveModal() { document.getElementById("newWaveModal").classList.add("open"); }
+    function closeNewWaveModal() { document.getElementById("newWaveModal").classList.remove("open"); }
+
+    renderWaves();
+    renderBags();
+    checkMcpStatus();
+    loadWaves();
+  </script>
+</body>
+</html>
